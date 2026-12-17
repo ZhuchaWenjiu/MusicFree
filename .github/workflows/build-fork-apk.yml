@@ -1,0 +1,54 @@
+name: Build Fork APK
+
+# 本仓库（fork）专用：用仓库自带的 debug.keystore 给 release 包签名，
+# 不需要额外环境密钥，构建完成后把 APK 上传为 Artifact。
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'src/**'
+      - 'android/**'
+      - 'cpp/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/actions/build-android/**'
+      - '.github/workflows/build-fork-apk.yml'
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: '目标架构'
+        required: true
+        default: 'arm64-v8a'
+        type: choice
+        options:
+          - arm64-v8a
+          - all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-fork-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Prepare signing config with debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'RELEASE_STORE_FILE=debug.keystore\nRELEASE_STORE_PASSWORD=android\nRELEASE_KEY_ALIAS=androiddebugkey\nRELEASE_KEY_PASSWORD=android\n' > android/keystore.properties
+
+      - name: Build and upload Android release APKs
+        uses: ./.github/actions/build-android
+        with:
+          build_type: release
+          abi: ${{ inputs.abi || 'arm64-v8a' }}
