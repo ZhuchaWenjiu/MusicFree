@@ -178,6 +178,7 @@ function MusicItemOptionsPanelView({
             {
                 title,
                 artist,
+                album,
                 artwork: item.artwork,
             },
             { behavior: 'exclusive' },

@@ -190,6 +190,7 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
                                     firstNonBlank(current.title) ??
                                     t('media.unknownTitle'),
                                 artist: firstNonBlank(current.artist),
+                                album: firstNonBlank(current.album),
                                 artwork: current.artwork,
                             });
                         }
