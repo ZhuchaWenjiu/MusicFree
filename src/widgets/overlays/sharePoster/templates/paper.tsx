@@ -1,5 +1,5 @@
 /**
- * 暖纸：浅色纸张底 + 居中封面 + 歌词引文
+ * 暖纸：浅色纸张底 + 居中封面 + 多行歌词引文
  */
 import {
     FontWeight,
@@ -16,6 +16,7 @@ import {
     coverBlock,
     drawText,
     footerBlock,
+    lyricBlock,
     PAD_X,
     textBlock,
 } from './shared';
@@ -47,24 +48,17 @@ export function paperTemplate(c: PosterContent): ReactElement {
               maxLines: 1,
           })
         : null;
-    const lyric = c.lyric
-        ? textBlock(c.lyric, {
-              fontSize: 36,
-              color: '#4C4336',
-              maxLines: 3,
-              width: 900,
-          })
-        : null;
-    const translation = c.lyricTranslation
-        ? textBlock(c.lyricTranslation, {
-              fontSize: 26,
-              color: '#8C8170',
-              maxLines: 2,
-              width: 900,
-          })
-        : null;
+    const lyric = lyricBlock(c.lyricLines, {
+        x: 90,
+        width: 900,
+        textColor: '#4C4336',
+        translationColor: '#8C8170',
+        maxTextSize: 34,
+        minTextSize: 26,
+        gap: 10,
+    });
 
-    let y = coverY + coverSize + 72;
+    let y = coverY + coverSize + 62;
     const titleY = y;
     y += title.height;
     let artistY = 0;
@@ -80,15 +74,9 @@ export function paperTemplate(c: PosterContent): ReactElement {
         y += album.height;
     }
     let lyricY = 0;
-    if (lyric) {
-        y += 34;
+    if (lyric.element) {
+        y += 28;
         lyricY = y;
-        y += lyric.height;
-    }
-    let translationY = 0;
-    if (translation) {
-        y += 10;
-        translationY = y;
     }
 
     return (
@@ -113,9 +101,12 @@ export function paperTemplate(c: PosterContent): ReactElement {
             {drawText(title, PAD_X, titleY)}
             {artist ? drawText(artist, PAD_X, artistY) : null}
             {album ? drawText(album, PAD_X, albumY) : null}
-            {lyric ? drawText(lyric, 90, lyricY) : null}
-            {translation ? drawText(translation, 90, translationY) : null}
-            {c.footer ? centerRule('#D8CDBA') : null}
+            {lyric.element ? (
+                <Group transform={[{ translateY: lyricY }]}>
+                    {lyric.element}
+                </Group>
+            ) : null}
+            {c.footer?.length ? centerRule('#D8CDBA') : null}
             {footerBlock(c.footer, '#A09684')}
         </Group>
     );

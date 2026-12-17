@@ -776,26 +776,33 @@
             "dark": "Midnight",
             "minimal": "Minimal",
             "vinyl": "Vinyl",
-            "lyric": "Lyric card"
+            "lyric": "Lyric card",
+            "sunset": "Sunset",
+            "ocean": "Ocean",
+            "film": "Film",
+            "neon": "Neon"
         },
         "lyricChip": "Lyric",
         "lyricPicker": {
             "title": "Choose lyric",
             "auto": "Follow playback",
             "none": "Hide lyric",
-            "empty": "No lyrics for this song"
+            "empty": "No lyrics for this song",
+            "maxLines": "Up to {count} lines"
         },
         "footerChip": "Footer: {mode}",
         "footer": {
             "title": "Footer",
             "date": "Date",
-            "custom": "Custom",
+            "custom": "Custom text",
             "weather": "Weather",
-            "customAction": "Custom text…",
+            "customAction": "Edit text…",
             "customTitle": "Custom footer text",
             "customPlaceholder": "Text to show on the poster",
             "empty": "Enter some text",
-            "none": "None"
+            "none": "None",
+            "hint": "Pick any combination; lines stack at the bottom",
+            "customEmpty": "Not set"
         },
         "writePermission": {
             "title": "Photo library permission needed",

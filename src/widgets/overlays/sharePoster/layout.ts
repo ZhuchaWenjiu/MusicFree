@@ -5,7 +5,16 @@ export const POSTER_WIDTH = 1080;
 export const POSTER_HEIGHT = 1620;
 
 /** 海报样式：值域与配置项 sharePoster.style 一致 */
-export type PosterStyle = 'paper' | 'dark' | 'minimal' | 'vinyl' | 'lyric';
+export type PosterStyle =
+    | 'paper'
+    | 'dark'
+    | 'minimal'
+    | 'vinyl'
+    | 'lyric'
+    | 'sunset'
+    | 'ocean'
+    | 'film'
+    | 'neon';
 
 /** 可选样式（展示顺序） */
 export const POSTER_STYLES: readonly PosterStyle[] = [
@@ -14,7 +23,23 @@ export const POSTER_STYLES: readonly PosterStyle[] = [
     'minimal',
     'vinyl',
     'lyric',
+    'sunset',
+    'ocean',
+    'film',
+    'neon',
 ];
+
+/** 海报上显示的一句歌词（原文 + 可选译文） */
+export interface PosterLyricLine {
+    text: string;
+    translation?: string;
+}
+
+/** 海报最多同时显示的歌词行数（再多排版放不下） */
+export const MAX_POSTER_LYRIC_LINES = 4;
+
+/** 海报页脚可选的组成项 */
+export type SharePosterFooterPart = 'date' | 'weather' | 'custom';
 
 /** 归一化海报文本：去首尾空白，空串视为缺省 */
 export function cleanPosterText(value?: string): string | undefined {
@@ -36,20 +61,22 @@ export function posterFileName(input: {
     artist?: string;
     album?: string;
     artwork?: string;
-    lyric?: string;
-    lyricTranslation?: string;
-    footer?: string;
+    lyricLines?: readonly PosterLyricLine[];
+    footer?: readonly string[];
     style?: string;
 }): string {
+    const lyrics =
+        input.lyricLines
+            ?.map(line => `${line.text}\n${line.translation ?? ''}`)
+            .join('\n') ?? '';
     const raw = [
         input.style ?? '',
         input.title,
         input.artist ?? '',
         input.album ?? '',
         input.artwork ?? '',
-        input.lyric ?? '',
-        input.lyricTranslation ?? '',
-        input.footer ?? '',
+        lyrics,
+        input.footer?.join('\n') ?? '',
     ].join('\n');
     return `share-poster-${hashString(raw)}.jpg`;
 }

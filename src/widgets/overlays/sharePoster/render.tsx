@@ -1,7 +1,7 @@
 /**
  * 歌曲分享海报渲染：用 Skia 离屏画布按样式生成 2:3 海报并落盘缓存
  *
- * 海报内容取自当前歌曲（封面 / 歌名 / 歌手 / 专辑 / 歌词）与页脚文字；
+ * 海报内容取自当前歌曲（封面 / 歌名 / 歌手 / 专辑 / 多行歌词）与页脚；
  * 封面拉取失败或缺失时画占位块，海报仍能生成
  */
 import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
@@ -10,13 +10,14 @@ import axios from 'axios';
 
 import {
     cleanPosterText,
+    MAX_POSTER_LYRIC_LINES,
     POSTER_HEIGHT,
     POSTER_WIDTH,
     posterFileName,
 } from './layout';
 import { buildPosterElement } from './templates';
 
-import type { PosterStyle } from './layout';
+import type { PosterLyricLine, PosterStyle } from './layout';
 import type { SkImage } from '@shopify/react-native-skia';
 
 export type { PosterStyle };
@@ -26,12 +27,10 @@ export interface SharePosterData {
     artist?: string;
     album?: string;
     artwork?: string;
-    /** 选中的歌词行（正在播放的当前行或用户指定的一句） */
-    lyric?: string;
-    /** 歌词行的译文（有则画在歌词下方） */
-    lyricTranslation?: string;
-    /** 页脚文字（日期 / 自定义文字；空 = 不显示） */
-    footer?: string;
+    /** 选中要显示的歌词行（可按顺序多行） */
+    lyricLines?: readonly PosterLyricLine[];
+    /** 页脚（日期 / 天气 / 自定义文字，可按行组合；空 = 不显示） */
+    footer?: readonly string[];
     style?: PosterStyle;
 }
 
@@ -81,19 +80,47 @@ async function loadArtwork(uri?: string): Promise<SkImage | null> {
     return image;
 }
 
+function cleanLyricLines(
+    lines: readonly PosterLyricLine[] | undefined,
+): PosterLyricLine[] {
+    if (!lines) {
+        return [];
+    }
+    const cleaned: PosterLyricLine[] = [];
+    for (const line of lines) {
+        const text = cleanPosterText(line.text);
+        if (!text) {
+            continue;
+        }
+        cleaned.push({ text, translation: cleanPosterText(line.translation) });
+        if (cleaned.length >= MAX_POSTER_LYRIC_LINES) {
+            break;
+        }
+    }
+    return cleaned;
+}
+
+function cleanFooter(lines: readonly string[] | undefined): string[] {
+    return (lines ?? []).flatMap(line => {
+        const text = cleanPosterText(line);
+        return text ? [text] : [];
+    });
+}
+
 /** 生成分享海报图片，返回缓存文件路径（JPEG） */
 export async function renderSharePoster(
     data: SharePosterData,
 ): Promise<string> {
     const style: PosterStyle = data.style ?? 'paper';
     const artwork = await loadArtwork(data.artwork);
+    const lyricLines = cleanLyricLines(data.lyricLines);
+    const footer = cleanFooter(data.footer);
     const element = buildPosterElement(style, {
         title: cleanPosterText(data.title) ?? '',
         artist: cleanPosterText(data.artist),
         album: cleanPosterText(data.album),
-        lyric: cleanPosterText(data.lyric),
-        lyricTranslation: cleanPosterText(data.lyricTranslation),
-        footer: cleanPosterText(data.footer),
+        lyricLines,
+        footer,
         artwork,
     });
     const image = await drawAsImage(element, {
@@ -112,9 +139,8 @@ export async function renderSharePoster(
         artist: data.artist,
         album: data.album,
         artwork: data.artwork,
-        lyric: data.lyric,
-        lyricTranslation: data.lyricTranslation,
-        footer: data.footer,
+        lyricLines,
+        footer,
         style,
     })}`;
     await writeFile(path, base64, 'base64');

@@ -1,18 +1,22 @@
 /**
- * 分享海报歌词选择面板：列出当前歌曲的主歌词行，单选一句 / 跟随正在播放 / 不显示
+ * 分享海报歌词选择面板：可多选歌词行，或跟随正在播放 / 不显示
  */
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { definePanel } from '@/components/overlay';
+import { definePanel, showToast } from '@/components/overlay';
+import { Button } from '@/components/ui/Button';
 import { PanelRow } from '@/components/ui/PanelRow';
 import { Text } from '@/components/ui/Text';
 import { space } from '@/design';
 import { useT } from '@/i18n';
 
+import { MAX_POSTER_LYRIC_LINES } from './sharePoster/layout';
+
 import type { OverlayProps } from '@/components/overlay';
 
-/** 海报歌词选择：auto=跟随当前播放行（无当前行则取首行）/ none=不显示 / number=指定行下标 */
-export type SharePosterLyricPick = 'auto' | 'none' | number;
+/** 海报歌词选择：auto=跟随当前播放行（无当前行则取首行）/ none=不显示 / number[]=指定多行（升序） */
+export type SharePosterLyricPick = 'auto' | 'none' | number[];
 
 export interface SharePosterLyricPanelPayload {
     lines: readonly { text: string; translation?: string }[];
@@ -26,6 +30,43 @@ function SharePosterLyricPanelView({
     close,
 }: OverlayProps<SharePosterLyricPanelPayload, SharePosterLyricPick>) {
     const t = useT();
+    const [auto, setAuto] = useState(payload.active === 'auto');
+    const [selected, setSelected] = useState<number[]>(
+        Array.isArray(payload.active) ? payload.active : [],
+    );
+
+    const toggleLine = (index: number) => {
+        setAuto(false);
+        setSelected(prev => {
+            if (prev.includes(index)) {
+                return prev.filter(value => value !== index);
+            }
+            if (prev.length >= MAX_POSTER_LYRIC_LINES) {
+                showToast(
+                    t('sharePosterPanel.lyricPicker.maxLines', {
+                        count: MAX_POSTER_LYRIC_LINES,
+                    }),
+                    { type: 'info' },
+                );
+                return prev;
+            }
+            return [...prev, index].sort((a, b) => a - b);
+        });
+    };
+
+    const clear = () => {
+        setAuto(false);
+        setSelected([]);
+    };
+
+    const done = () => {
+        if (auto) {
+            close('auto');
+        } else {
+            close(selected.length > 0 ? selected : 'none');
+        }
+    };
+
     return (
         <View style={styles.root}>
             <Text
@@ -36,18 +77,28 @@ function SharePosterLyricPanelView({
             >
                 {t('sharePosterPanel.lyricPicker.title')}
             </Text>
+            <Text size="sm" color="textSecondary" style={styles.hint}>
+                {t('sharePosterPanel.lyricPicker.maxLines', {
+                    count: MAX_POSTER_LYRIC_LINES,
+                })}
+            </Text>
             <ScrollView style={styles.list}>
                 {payload.allowAuto ? (
                     <PanelRow
                         label={t('sharePosterPanel.lyricPicker.auto')}
-                        selected={payload.active === 'auto'}
-                        onPress={() => close('auto')}
+                        toggle
+                        selected={auto}
+                        onPress={() => {
+                            setAuto(true);
+                            setSelected([]);
+                        }}
                     />
                 ) : null}
                 <PanelRow
                     label={t('sharePosterPanel.lyricPicker.none')}
-                    selected={payload.active === 'none'}
-                    onPress={() => close('none')}
+                    toggle
+                    selected={!auto && selected.length === 0}
+                    onPress={clear}
                 />
                 {payload.lines.length === 0 ? (
                     <Text size="md" color="textSecondary" style={styles.empty}>
@@ -59,11 +110,17 @@ function SharePosterLyricPanelView({
                         key={index}
                         label={line.text}
                         value={line.translation}
-                        selected={payload.active === index}
-                        onPress={() => close(index)}
+                        toggle
+                        selected={!auto && selected.includes(index)}
+                        onPress={() => toggleLine(index)}
                     />
                 ))}
             </ScrollView>
+            <View style={styles.actions}>
+                <Button size="lg" onPress={done}>
+                    {t('common.done')}
+                </Button>
+            </View>
         </View>
     );
 }
@@ -81,6 +138,10 @@ const styles = StyleSheet.create({
     },
     title: {
         paddingHorizontal: space.lg,
+    },
+    hint: {
+        paddingHorizontal: space.lg,
+        marginTop: space.xs,
         marginBottom: space.md,
     },
     list: {
@@ -90,5 +151,9 @@ const styles = StyleSheet.create({
     empty: {
         paddingHorizontal: space.lg,
         paddingVertical: space.md,
+    },
+    actions: {
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
     },
 });

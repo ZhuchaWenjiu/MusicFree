@@ -39,14 +39,36 @@ describe('posterFileName', () => {
         ).not.toBe(name);
     });
 
-    it('changes with poster style, lyric and footer', () => {
+    it('changes with poster style, lyrics and footer', () => {
         const base = { title: '稻香' };
         const name = posterFileName(base);
-        expect(posterFileName({ ...base, style: 'dark' })).not.toBe(name);
-        expect(posterFileName({ ...base, lyric: '回家吧' })).not.toBe(name);
-        expect(posterFileName({ ...base, footer: '2026.12.17' })).not.toBe(
+        expect(posterFileName({ ...base, style: 'neon' })).not.toBe(name);
+        expect(
+            posterFileName({
+                ...base,
+                lyricLines: [{ text: '回家吧' }],
+            }),
+        ).not.toBe(name);
+        expect(
+            posterFileName({
+                ...base,
+                lyricLines: [{ text: '回家吧', translation: 'Go home' }],
+            }),
+        ).not.toBe(
+            posterFileName({
+                ...base,
+                lyricLines: [{ text: '回家吧' }],
+            }),
+        );
+        expect(posterFileName({ ...base, footer: ['2026.12.17'] })).not.toBe(
             name,
         );
+        expect(
+            posterFileName({
+                ...base,
+                footer: ['2026.12.17', '✨ -4°C'],
+            }),
+        ).not.toBe(posterFileName({ ...base, footer: ['2026.12.17'] }));
     });
 });
 

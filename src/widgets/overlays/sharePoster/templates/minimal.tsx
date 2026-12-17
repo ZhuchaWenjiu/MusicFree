@@ -1,5 +1,5 @@
 /**
- * 极简：白底左对齐 + 细分割线 + 歌词竖条
+ * 极简：白底左对齐 + 细分割线 + 多行歌词竖条
  */
 import {
     FontWeight,
@@ -17,6 +17,7 @@ import {
     coverBlock,
     drawText,
     footerBlock,
+    lyricBlock,
     PAD_X,
     RULE_Y,
     textBlock,
@@ -52,25 +53,16 @@ export function minimalTemplate(c: PosterContent): ReactElement {
               align: TextAlign.Start,
           })
         : null;
-    const lyricWidth = 908;
-    const lyric = c.lyric
-        ? textBlock(c.lyric, {
-              fontSize: 34,
-              color: '#2A2825',
-              maxLines: 3,
-              align: TextAlign.Start,
-              width: lyricWidth,
-          })
-        : null;
-    const translation = c.lyricTranslation
-        ? textBlock(c.lyricTranslation, {
-              fontSize: 24,
-              color: '#8C877E',
-              maxLines: 2,
-              align: TextAlign.Start,
-              width: lyricWidth,
-          })
-        : null;
+    const lyric = lyricBlock(c.lyricLines, {
+        x: PAD_X + 28,
+        width: 908,
+        textColor: '#2A2825',
+        translationColor: '#8C877E',
+        maxTextSize: 32,
+        minTextSize: 24,
+        gap: 8,
+        align: TextAlign.Start,
+    });
 
     let y = coverY + coverSize + 72;
     const titleY = y;
@@ -88,15 +80,9 @@ export function minimalTemplate(c: PosterContent): ReactElement {
         y += album.height;
     }
     let lyricY = 0;
-    if (lyric) {
-        y += 44;
+    if (lyric.element) {
+        y += 40;
         lyricY = y;
-        y += lyric.height;
-    }
-    let translationY = 0;
-    if (translation) {
-        y += 10;
-        translationY = y;
     }
 
     return (
@@ -121,7 +107,7 @@ export function minimalTemplate(c: PosterContent): ReactElement {
             {drawText(title, PAD_X, titleY)}
             {artist ? drawText(artist, PAD_X, artistY) : null}
             {album ? drawText(album, PAD_X, albumY) : null}
-            {lyric ? (
+            {lyric.element ? (
                 <Group>
                     <Rect
                         x={PAD_X}
@@ -130,13 +116,12 @@ export function minimalTemplate(c: PosterContent): ReactElement {
                         height={Math.max(lyric.height - 12, 24)}
                         color="#C9A96A"
                     />
-                    {drawText(lyric, PAD_X + 28, lyricY)}
+                    <Group transform={[{ translateY: lyricY }]}>
+                        {lyric.element}
+                    </Group>
                 </Group>
             ) : null}
-            {translation
-                ? drawText(translation, PAD_X + 28, translationY)
-                : null}
-            {c.footer ? (
+            {c.footer?.length ? (
                 <Rect
                     x={PAD_X}
                     y={RULE_Y}

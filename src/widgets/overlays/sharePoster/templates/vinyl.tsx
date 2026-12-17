@@ -17,6 +17,7 @@ import {
     coverBlock,
     drawText,
     footerBlock,
+    lyricBlock,
     PAD_X,
     textBlock,
 } from './shared';
@@ -52,22 +53,15 @@ export function vinylTemplate(c: PosterContent): ReactElement {
               maxLines: 1,
           })
         : null;
-    const lyric = c.lyric
-        ? textBlock(c.lyric, {
-              fontSize: 34,
-              color: '#D8B878',
-              maxLines: 3,
-              width: 900,
-          })
-        : null;
-    const translation = c.lyricTranslation
-        ? textBlock(c.lyricTranslation, {
-              fontSize: 24,
-              color: '#8C8578',
-              maxLines: 2,
-              width: 900,
-          })
-        : null;
+    const lyric = lyricBlock(c.lyricLines, {
+        x: 90,
+        width: 900,
+        textColor: '#D8B878',
+        translationColor: '#8C8578',
+        maxTextSize: 32,
+        minTextSize: 24,
+        gap: 8,
+    });
 
     let y = discCy + discR + 64;
     const titleY = y;
@@ -85,15 +79,9 @@ export function vinylTemplate(c: PosterContent): ReactElement {
         y += album.height;
     }
     let lyricY = 0;
-    if (lyric) {
-        y += 34;
+    if (lyric.element) {
+        y += 26;
         lyricY = y;
-        y += lyric.height;
-    }
-    let translationY = 0;
-    if (translation) {
-        y += 8;
-        translationY = y;
     }
 
     return (
@@ -130,9 +118,12 @@ export function vinylTemplate(c: PosterContent): ReactElement {
             {drawText(title, PAD_X, titleY)}
             {artist ? drawText(artist, PAD_X, artistY) : null}
             {album ? drawText(album, PAD_X, albumY) : null}
-            {lyric ? drawText(lyric, 90, lyricY) : null}
-            {translation ? drawText(translation, 90, translationY) : null}
-            {c.footer ? centerRule('rgba(255, 255, 255, 0.12)') : null}
+            {lyric.element ? (
+                <Group transform={[{ translateY: lyricY }]}>
+                    {lyric.element}
+                </Group>
+            ) : null}
+            {c.footer?.length ? centerRule('rgba(255, 255, 255, 0.12)') : null}
             {footerBlock(c.footer, '#7A7367')}
         </Group>
     );

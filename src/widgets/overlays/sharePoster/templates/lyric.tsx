@@ -1,5 +1,5 @@
 /**
- * 歌词卡：歌词大字为视觉主体，封面缩小放在下方；无歌词时以歌名为主
+ * 歌词卡：多行歌词大字为视觉主体，封面缩小放在下方；无歌词时以歌名为主
  */
 import {
     FontWeight,
@@ -18,6 +18,7 @@ import {
     coverBlock,
     drawText,
     footerBlock,
+    lyricBlock,
     PAD_X,
     textBlock,
 } from './shared';
@@ -40,24 +41,17 @@ export function lyricTemplate(c: PosterContent): ReactElement {
     };
 
     let body: ReactElement;
-    if (c.lyric) {
-        const lyric = textBlock(c.lyric, {
-            fontSize: 52,
-            color: '#2B2620',
-            maxLines: 4,
-            weight: FontWeight.SemiBold,
+    if (c.lyricLines && c.lyricLines.length > 0) {
+        const lyric = lyricBlock(c.lyricLines, {
+            x: 80,
             width: 920,
-            heightMultiplier: 1.25,
+            textColor: '#2B2620',
+            translationColor: '#7D7364',
+            maxTextSize: 46,
+            minTextSize: 34,
+            gap: 16,
+            textWeight: FontWeight.SemiBold,
         });
-        const translation = c.lyricTranslation
-            ? textBlock(c.lyricTranslation, {
-                  fontSize: 30,
-                  color: '#7D7364',
-                  maxLines: 3,
-                  width: 900,
-                  heightMultiplier: 1.25,
-              })
-            : null;
         const quote = textBlock('“', {
             fontSize: 180,
             color: '#D8C7A8',
@@ -65,15 +59,8 @@ export function lyricTemplate(c: PosterContent): ReactElement {
             width: 300,
             align: TextAlign.Start,
         });
-        const lyricY = 310;
-        let y = lyricY + lyric.height;
-        let translationY = 0;
-        if (translation) {
-            y += 20;
-            translationY = y;
-            y += translation.height;
-        }
-        const coverY = Math.max(y + 56, 860);
+        const lyricY = 300;
+        const coverY = Math.max(lyricY + lyric.height + 56, 860);
         const title = textBlock(c.title, {
             fontSize: 38,
             color: '#2B2620',
@@ -98,8 +85,9 @@ export function lyricTemplate(c: PosterContent): ReactElement {
                     y={40}
                     width={quote.width}
                 />
-                {drawText(lyric, 80, lyricY)}
-                {translation ? drawText(translation, 90, translationY) : null}
+                <Group transform={[{ translateY: lyricY }]}>
+                    {lyric.element}
+                </Group>
                 {coverBlock({ ...coverOptions, y: coverY })}
                 {drawText(title, PAD_X, titleY)}
                 {subBlock ? drawText(subBlock, PAD_X, subY) : null}
@@ -150,7 +138,7 @@ export function lyricTemplate(c: PosterContent): ReactElement {
                 />
             </Rect>
             {body}
-            {c.footer ? centerRule('#D5C6AB') : null}
+            {c.footer?.length ? centerRule('#D5C6AB') : null}
             {footerBlock(c.footer, '#9B8F7A')}
         </Group>
     );
