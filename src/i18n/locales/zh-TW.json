@@ -763,7 +763,8 @@
             "empty": "請輸入文字",
             "none": "不顯示",
             "hint": "可多選，依序排在海報底部",
-            "customEmpty": "未設定"
+            "customEmpty": "未設定",
+            "multi": "組合 {count} 項"
         },
         "writePermission": {
             "title": "需要相簿權限",

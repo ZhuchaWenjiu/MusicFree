@@ -802,7 +802,8 @@
             "empty": "Enter some text",
             "none": "None",
             "hint": "Pick any combination; lines stack at the bottom",
-            "customEmpty": "Not set"
+            "customEmpty": "Not set",
+            "multi": "{count} items"
         },
         "writePermission": {
             "title": "Photo library permission needed",

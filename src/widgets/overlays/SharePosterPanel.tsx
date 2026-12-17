@@ -440,11 +440,13 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
     };
 
     const footerChipLabel =
-        footerParts.length > 0
-            ? footerParts
-                  .map(part => t(`sharePosterPanel.footer.${part}`))
-                  .join(' · ')
-            : t('sharePosterPanel.footer.none');
+        footerParts.length === 0
+            ? t('sharePosterPanel.footer.none')
+            : footerParts.length === 1 && footerParts[0]
+            ? t(`sharePosterPanel.footer.${footerParts[0]}`)
+            : t('sharePosterPanel.footer.multi', {
+                  count: footerParts.length,
+              });
 
     const styleItems = useMemo(
         () =>
