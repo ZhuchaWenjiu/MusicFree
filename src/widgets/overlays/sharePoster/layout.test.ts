@@ -1,10 +1,22 @@
-import { cleanPosterText, hashString, posterFileName } from './layout';
+import {
+    cleanPosterText,
+    formatPosterDate,
+    hashString,
+    posterFileName,
+} from './layout';
 
 describe('cleanPosterText', () => {
     it('trims text and drops blank values', () => {
         expect(cleanPosterText('  稻香  ')).toBe('稻香');
         expect(cleanPosterText('   ')).toBeUndefined();
         expect(cleanPosterText(undefined)).toBeUndefined();
+    });
+});
+
+describe('formatPosterDate', () => {
+    it('formats the local date as YYYY.MM.DD', () => {
+        expect(formatPosterDate(new Date(2026, 11, 17))).toBe('2026.12.17');
+        expect(formatPosterDate(new Date(2026, 0, 5))).toBe('2026.01.05');
     });
 });
 
@@ -25,6 +37,16 @@ describe('posterFileName', () => {
         expect(
             posterFileName({ ...base, artwork: 'https://a/2.jpg' }),
         ).not.toBe(name);
+    });
+
+    it('changes with poster style, lyric and footer', () => {
+        const base = { title: '稻香' };
+        const name = posterFileName(base);
+        expect(posterFileName({ ...base, style: 'dark' })).not.toBe(name);
+        expect(posterFileName({ ...base, lyric: '回家吧' })).not.toBe(name);
+        expect(posterFileName({ ...base, footer: '2026.12.17' })).not.toBe(
+            name,
+        );
     });
 });
 

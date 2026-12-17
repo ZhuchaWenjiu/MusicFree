@@ -174,15 +174,7 @@ function MusicItemOptionsPanelView({
     };
     // 分享走海报面板：它是这条手势链上的下一张纸，exclusive 正好把上一张清掉
     const share = () => {
-        showSharePosterPanel(
-            {
-                title,
-                artist,
-                album,
-                artwork: item.artwork,
-            },
-            { behavior: 'exclusive' },
-        );
+        showSharePosterPanel({ item }, { behavior: 'exclusive' });
     };
     // 复制类动作与收藏一样不关面板：连续复制 id / 歌手 / 专辑不用反复重开
     const copy = async (text: string) => {

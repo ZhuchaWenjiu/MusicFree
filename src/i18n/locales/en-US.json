@@ -771,6 +771,32 @@
     "sharePosterPanel": {
         "saveImage": "Save image",
         "shareImage": "Share",
+        "style": {
+            "paper": "Paper",
+            "dark": "Midnight",
+            "minimal": "Minimal",
+            "vinyl": "Vinyl",
+            "lyric": "Lyric card"
+        },
+        "lyricChip": "Lyric",
+        "lyricPicker": {
+            "title": "Choose lyric",
+            "auto": "Follow playback",
+            "none": "Hide lyric",
+            "empty": "No lyrics for this song"
+        },
+        "footerChip": "Footer: {mode}",
+        "footer": {
+            "title": "Footer",
+            "date": "Date",
+            "custom": "Custom",
+            "weather": "Weather",
+            "customAction": "Custom text…",
+            "customTitle": "Custom footer text",
+            "customPlaceholder": "Text to show on the poster",
+            "empty": "Enter some text",
+            "none": "None"
+        },
         "writePermission": {
             "title": "Photo library permission needed",
             "message": "Saving the image needs photo library permission. Please grant it in system settings.",

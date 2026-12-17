@@ -1,8 +1,8 @@
 /**
  * 分享海报面板：按当前歌曲生成 Skia 海报并展示
  *
- * 保存/分享走相册写入 + 系统分享；海报生成失败时退回打包的静态图，
- * 避免 MusicItemOptionsPanel / NowPlayingNav 的「分享」调用悬空
+ * 支持切换海报样式、选一句歌词（默认跟随正在播放的当前行）、选择页脚（日期 / 自定义文字 / 不显示）；
+ * 保存/分享走相册写入 + 系统分享；海报生成失败时退回打包的静态图
  */
 import {
     CachesDirectoryPath,
@@ -10,7 +10,7 @@ import {
     downloadFile,
     exists,
 } from '@dr.pogodin/react-native-fs';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     Image as RNImage,
     Platform,
@@ -24,8 +24,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import sharePosterImage from '@/assets/images/share-poster.jpg';
 import { defineFullScreen, showToast } from '@/components/overlay';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { Image } from '@/components/ui/Image';
 import { Spinner } from '@/components/ui/Spinner';
+import { config, useConfig } from '@/core/config';
+import { lyric, parseLyric, useCurrentLyricLine, useLyric } from '@/core/lyric';
+import { useCurrentMusic } from '@/core/player';
 import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import {
@@ -33,19 +38,28 @@ import {
     saveImageToPhotoLibrary,
 } from '@/infra/photoLibrary';
 import { shareImage } from '@/infra/share';
-import { localPathToUri } from '@/utils/media';
+import { getCurrentWeatherText } from '@/infra/weather';
+import { isSameMediaRef, localPathToUri } from '@/utils/media';
+import { firstNonBlank } from '@/utils/text';
+import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
+import { showTextPromptPanel } from '@/widgets/overlays/TextPromptPanel';
 
+import {
+    cleanPosterText,
+    formatPosterDate,
+    POSTER_STYLES,
+} from './sharePoster/layout';
 import { renderSharePoster } from './sharePoster/render';
+import { showSharePosterLyricPanel } from './SharePosterLyricPanel';
 
+import type { PosterStyle } from './sharePoster/layout';
+import type { SharePosterLyricPick } from './SharePosterLyricPanel';
 import type { OverlayProps } from '@/components/overlay';
+import type { LyricLine, MusicItem } from '@/types';
 
 export interface SharePosterPayload {
-    title: string;
-    artist?: string;
-    album?: string;
-    /** 封面地址；缺失或拉取失败时海报画占位块 */
-    artwork?: string;
+    item: MusicItem;
 }
 
 /** 海报画幅 2:3 */
@@ -56,13 +70,26 @@ const POSTER_MAX_WIDTH = 400;
 const HORIZONTAL_PADDING = space['3xl'];
 /** 海报上下的呼吸留白（dp）：矮窗口里靠它保证海报与按钮不贴边 */
 const VERTICAL_PADDING = space.xl;
+/** 自定义页脚文字长度上限（与 config 规则一致） */
+const FOOTER_TEXT_MAX_LENGTH = 40;
+/**
+ * 海报之外的控件总高（dp）：样式 chip 行（含上下内距）+ 歌词/页脚 chip 行 + 按钮行 + 行间距
+ * 海报高度受窗口高度约束时要把它扣掉
+ */
+const CONTROLS_HEIGHT =
+    layout.chipHeight +
+    space.sm * 2 +
+    space.sm +
+    layout.chipHeight +
+    space.sm +
+    layout.controlHeight.md;
 
 /**
  * 海报宽（dp，纯计算）：同时受可用宽、可用高、封顶三者约束
  *
  * 不能写 `width:'100%' + maxWidth + aspectRatio`：Yoga 先按 100% 父宽算出高，再把宽夹到 maxWidth，
  * 高却不跟着缩——父宽一超过 400（平板、手机横屏）海报就成了裁掉两侧的细长条。
- * 可用高扣掉按钮行、按钮与海报的间距、上下呼吸留白后，按画幅折回宽
+ * 可用高扣掉控件区、按钮行、海报与控件的间距、上下呼吸留白后，按画幅折回宽
  */
 export function sharePosterWidthFor(
     availableWidth: number,
@@ -70,10 +97,7 @@ export function sharePosterWidthFor(
 ): number {
     const byWidth = availableWidth - HORIZONTAL_PADDING * 2;
     const byHeight =
-        (availableHeight -
-            layout.controlHeight.md -
-            space.xl -
-            VERTICAL_PADDING * 2) *
+        (availableHeight - CONTROLS_HEIGHT - space.md - VERTICAL_PADDING * 2) *
         POSTER_ASPECT;
     // 不取整：手机上要与旧的 100% − 2×48 逐像素相同（含小数宽）
     return Math.max(0, Math.min(POSTER_MAX_WIDTH, byWidth, byHeight));
@@ -88,6 +112,24 @@ export function sharePosterActionsWidthFor(availableWidth: number): number {
         0,
         Math.min(POSTER_MAX_WIDTH, availableWidth - HORIZONTAL_PADDING * 2),
     );
+}
+
+/** 决定最终显示哪一句歌词：none / auto（当前播放行优先，否则首行）/ 指定行 */
+export function resolvePosterLyricIndex(
+    pick: SharePosterLyricPick,
+    lineCount: number,
+    activeIndex: number,
+): number {
+    if (pick === 'none' || lineCount === 0) {
+        return -1;
+    }
+    if (pick === 'auto') {
+        return activeIndex >= 0 ? activeIndex : 0;
+    }
+    if (pick >= 0 && pick < lineCount) {
+        return pick;
+    }
+    return activeIndex >= 0 ? activeIndex : 0;
 }
 
 // 生成失败时的兜底：打包的静态海报图。resolveAssetSource 取其可访问 uri——
@@ -128,8 +170,107 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
     const colors = useColors();
     const { width, height } = useWindowDimensions();
     const insets = useSafeAreaInsets();
-    const { title, artist, album, artwork } = payload;
+    const { item } = payload;
+    const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
+    const artist = firstNonBlank(item.artist);
+    const album = firstNonBlank(item.album);
+    const artwork = item.artwork;
+
+    const style = (useConfig('sharePoster.style') ?? 'paper') as PosterStyle;
+    const footerMode = useConfig('sharePoster.footer') ?? 'date';
+    const customFooterText = useConfig('sharePoster.footerText') ?? '';
+
+    const currentMusic = useCurrentMusic();
+    const isCurrent =
+        currentMusic != null && isSameMediaRef(currentMusic, item);
+    const lyricState = useLyric();
+    const activeLine = useCurrentLyricLine();
+    const [fetchedLines, setFetchedLines] = useState<LyricLine[] | null>(null);
+    const [lyricPick, setLyricPick] = useState<SharePosterLyricPick>('auto');
     const [posterPath, setPosterPath] = useState<string>();
+    const [rendering, setRendering] = useState(true);
+    const [weatherText, setWeatherText] = useState<string>();
+
+    // 页脚选「天气」时才按出口 IP 取一次；失败返回 undefined，页脚回落日期
+    useEffect(() => {
+        if (footerMode !== 'weather') {
+            return;
+        }
+        let cancelled = false;
+        getCurrentWeatherText().then(text => {
+            if (!cancelled && text) {
+                setWeatherText(text);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [footerMode]);
+
+    // 非当前播放歌：走歌词管理器取这份词并解析；当前歌直接用歌词状态（随播放行更新）
+    useEffect(() => {
+        if (isCurrent) {
+            return;
+        }
+        let cancelled = false;
+        setFetchedLines(null);
+        lyric
+            .getEffectiveLyric(item)
+            .then(result => {
+                if (cancelled) {
+                    return;
+                }
+                const raw = result.text?.rawLrc;
+                if (!raw) {
+                    setFetchedLines([]);
+                    return;
+                }
+                const parsed = parseLyric(raw, {
+                    translation: result.text?.translation,
+                });
+                setFetchedLines(parsed.lines);
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setFetchedLines([]);
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isCurrent, item]);
+
+    const lyricLines = useMemo(() => {
+        const source = isCurrent ? lyricState.lines : fetchedLines ?? [];
+        return source.filter(
+            line => !line.isBackground && line.text.trim().length > 0,
+        );
+    }, [isCurrent, lyricState.lines, fetchedLines]);
+
+    const activeLyricIndex = useMemo(() => {
+        if (!isCurrent || !activeLine.line) {
+            return -1;
+        }
+        return lyricLines.indexOf(activeLine.line);
+    }, [isCurrent, activeLine.line, lyricLines]);
+
+    const chosenLyricIndex = resolvePosterLyricIndex(
+        lyricPick,
+        lyricLines.length,
+        activeLyricIndex,
+    );
+    const chosenLyric =
+        chosenLyricIndex >= 0 ? lyricLines[chosenLyricIndex] : undefined;
+
+    const footerText =
+        footerMode === 'date'
+            ? formatPosterDate(new Date())
+            : footerMode === 'weather'
+            ? weatherText ?? formatPosterDate(new Date())
+            : footerMode === 'custom'
+            ? cleanPosterText(customFooterText)
+            : undefined;
+
     // 全屏壳不吃安全区，可用尺寸自己扣
     const availableWidth = width - insets.left - insets.right;
     const posterWidth = sharePosterWidthFor(
@@ -144,11 +285,21 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
 
     useEffect(() => {
         let cancelled = false;
-        setPosterPath(undefined);
-        renderSharePoster({ title, artist, album, artwork })
+        setRendering(true);
+        renderSharePoster({
+            title,
+            artist,
+            album,
+            artwork,
+            style,
+            lyric: chosenLyric?.text,
+            lyricTranslation: chosenLyric?.translation,
+            footer: footerText,
+        })
             .then(path => {
                 if (!cancelled) {
                     setPosterPath(path);
+                    setRendering(false);
                 }
             })
             .catch(async ex => {
@@ -157,10 +308,12 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
                     const fallback = await resolveFallbackPosterPath();
                     if (!cancelled) {
                         setPosterPath(fallback);
+                        setRendering(false);
                     }
                 } catch (fallbackEx) {
                     console.log(fallbackEx);
                     if (!cancelled) {
+                        setRendering(false);
                         showToast(t('feedback.operationFailed'), {
                             type: 'error',
                         });
@@ -170,10 +323,22 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
         return () => {
             cancelled = true;
         };
-    }, [title, artist, album, artwork, t]);
+    }, [
+        title,
+        artist,
+        album,
+        artwork,
+        style,
+        chosenLyric?.text,
+        chosenLyric?.translation,
+        footerText,
+        t,
+    ]);
+
+    const ready = posterPath != null && !rendering;
 
     const saveImage = async () => {
-        if (!posterPath) {
+        if (!posterPath || rendering) {
             return;
         }
         const access = await requestPhotoLibraryWriteAccess();
@@ -206,58 +371,168 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
     };
 
     const sharePoster = async () => {
-        if (!posterPath) {
+        if (!posterPath || rendering) {
             return;
         }
         try {
-            await shareImage(posterPath, payload.title);
+            await shareImage(posterPath, title);
         } catch (ex) {
             console.log(ex);
             showToast(t('feedback.operationFailed'), { type: 'error' });
         }
     };
 
+    const openLyricPicker = async () => {
+        const result = await showSharePosterLyricPanel({
+            lines: lyricLines.map(line => ({
+                text: line.text,
+                translation: line.translation,
+            })),
+            active:
+                lyricPick === 'auto' && !isCurrent
+                    ? lyricLines.length > 0
+                        ? 0
+                        : 'none'
+                    : lyricPick,
+            allowAuto: isCurrent,
+        });
+        if (result !== undefined) {
+            setLyricPick(result);
+        }
+    };
+
+    const editFooterText = async () => {
+        await showTextPromptPanel<string>({
+            title: t('sharePosterPanel.footer.customTitle'),
+            placeholder: t('sharePosterPanel.footer.customPlaceholder'),
+            defaultValue: customFooterText,
+            selectTextOnFocus: true,
+            maxLength: FOOTER_TEXT_MAX_LENGTH,
+            onSubmit: async value => {
+                const text = value.trim();
+                if (!text) {
+                    showToast(t('sharePosterPanel.footer.empty'), {
+                        type: 'error',
+                    });
+                    return { ok: false };
+                }
+                config.set('sharePoster.footerText', text);
+                config.set('sharePoster.footer', 'custom');
+                return { ok: true, result: text };
+            },
+        });
+    };
+
+    const openFooterPicker = () => {
+        showActionSheetPanel({
+            title: t('sharePosterPanel.footer.title'),
+            items: [
+                {
+                    label: t('sharePosterPanel.footer.date'),
+                    selected: footerMode === 'date',
+                    onPress: () => config.set('sharePoster.footer', 'date'),
+                },
+                {
+                    label: t('sharePosterPanel.footer.weather'),
+                    selected: footerMode === 'weather',
+                    onPress: () => config.set('sharePoster.footer', 'weather'),
+                },
+                {
+                    label: t('sharePosterPanel.footer.customAction'),
+                    value: customFooterText || undefined,
+                    selected: footerMode === 'custom',
+                    onPress: () => {
+                        editFooterText().catch(() => {});
+                    },
+                },
+                {
+                    label: t('sharePosterPanel.footer.none'),
+                    selected: footerMode === 'none',
+                    onPress: () => config.set('sharePoster.footer', 'none'),
+                },
+            ],
+        });
+    };
+
+    const footerModeLabel =
+        footerMode === 'date'
+            ? t('sharePosterPanel.footer.date')
+            : footerMode === 'weather'
+            ? t('sharePosterPanel.footer.weather')
+            : footerMode === 'custom'
+            ? t('sharePosterPanel.footer.custom')
+            : t('sharePosterPanel.footer.none');
+
+    const styleItems = useMemo(
+        () =>
+            POSTER_STYLES.map(key => ({
+                key,
+                label: t(`sharePosterPanel.style.${key}`),
+            })),
+        [t],
+    );
+
     return (
         <View pointerEvents="box-none" style={styles.root}>
-            {posterPath ? (
-                <Image
-                    source={localPathToUri(posterPath)}
-                    style={[styles.poster, posterSize]}
-                    transition={0}
+            <View style={[styles.posterFrame, posterSize]}>
+                {ready ? (
+                    <Image
+                        source={localPathToUri(posterPath!)}
+                        style={StyleSheet.absoluteFill}
+                        transition={0}
+                    />
+                ) : (
+                    <View
+                        testID="share-poster-placeholder"
+                        style={[
+                            styles.placeholder,
+                            { backgroundColor: colors.surfaceVariant },
+                        ]}
+                    >
+                        <Spinner size="3xl" color="textSecondary" />
+                    </View>
+                )}
+            </View>
+            <View style={[styles.controls, { width: actionsWidth }]}>
+                <ChipRow
+                    items={styleItems}
+                    activeKey={style}
+                    onSelect={key =>
+                        config.set('sharePoster.style', key as PosterStyle)
+                    }
                 />
-            ) : (
-                <View
-                    testID="share-poster-placeholder"
-                    style={[
-                        styles.poster,
-                        styles.placeholder,
-                        posterSize,
-                        { backgroundColor: colors.surfaceVariant },
-                    ]}
-                >
-                    <Spinner size="3xl" color="textSecondary" />
+                <View style={styles.chipRow}>
+                    <Chip
+                        label={t('sharePosterPanel.lyricChip')}
+                        onPress={() => {
+                            openLyricPicker().catch(() => {});
+                        }}
+                    />
+                    <Chip
+                        label={t('sharePosterPanel.footerChip', {
+                            mode: footerModeLabel,
+                        })}
+                        onPress={openFooterPicker}
+                    />
                 </View>
-            )}
-            <View
-                testID="share-poster-actions"
-                style={[styles.buttonGroup, { width: actionsWidth }]}
-            >
-                <Button
-                    style={styles.button}
-                    tone="neutral"
-                    onPress={saveImage}
-                    disabled={!posterPath}
-                >
-                    {t('sharePosterPanel.saveImage')}
-                </Button>
-                <Button
-                    style={styles.button}
-                    tone="primary"
-                    onPress={sharePoster}
-                    disabled={!posterPath}
-                >
-                    {t('sharePosterPanel.shareImage')}
-                </Button>
+                <View testID="share-poster-actions" style={styles.buttonGroup}>
+                    <Button
+                        style={styles.button}
+                        tone="neutral"
+                        onPress={saveImage}
+                        disabled={!ready}
+                    >
+                        {t('sharePosterPanel.saveImage')}
+                    </Button>
+                    <Button
+                        style={styles.button}
+                        tone="primary"
+                        onPress={sharePoster}
+                        disabled={!ready}
+                    >
+                        {t('sharePosterPanel.shareImage')}
+                    </Button>
+                </View>
             </View>
         </View>
     );
@@ -273,17 +548,27 @@ const styles = StyleSheet.create({
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.xl,
+        gap: space.md,
         paddingHorizontal: HORIZONTAL_PADDING,
         paddingVertical: VERTICAL_PADDING,
     },
     // 宽高由 sharePosterWidthFor 现算（确定数值），这里只留形状
-    poster: {
+    posterFrame: {
         borderRadius: radius.lg,
+        overflow: 'hidden',
     },
     placeholder: {
+        flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    controls: {
+        gap: space.sm,
+    },
+    chipRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
     },
     buttonGroup: {
         flexDirection: 'row',

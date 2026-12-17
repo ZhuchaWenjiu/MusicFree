@@ -21,7 +21,6 @@ import { Text } from '@/components/ui/Text';
 import { player } from '@/core/player';
 import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
-import { firstNonBlank } from '@/utils/text';
 import { showSharePosterPanel } from '@/widgets/overlays/SharePosterPanel';
 
 import { PLAYER_COMPACT_NAV_HEIGHT, PLAYER_NAV_HEIGHT } from '../lib/layout';
@@ -185,14 +184,7 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
                         // 那是它要显示收藏态与各项可用性的代价，与本键无关）
                         const current = player.getCurrentMusic();
                         if (current) {
-                            showSharePosterPanel({
-                                title:
-                                    firstNonBlank(current.title) ??
-                                    t('media.unknownTitle'),
-                                artist: firstNonBlank(current.artist),
-                                album: firstNonBlank(current.album),
-                                artwork: current.artwork,
-                            });
+                            showSharePosterPanel({ item: current });
                         }
                     }}
                 />

@@ -732,6 +732,32 @@
     "sharePosterPanel": {
         "saveImage": "儲存圖片",
         "shareImage": "分享",
+        "style": {
+            "paper": "暖紙",
+            "dark": "暗夜",
+            "minimal": "極簡",
+            "vinyl": "黑膠",
+            "lyric": "歌詞卡"
+        },
+        "lyricChip": "選歌詞",
+        "lyricPicker": {
+            "title": "選擇歌詞",
+            "auto": "跟隨正在播放",
+            "none": "不顯示歌詞",
+            "empty": "這首歌暫無歌詞"
+        },
+        "footerChip": "頁腳：{mode}",
+        "footer": {
+            "title": "頁腳內容",
+            "date": "日期",
+            "custom": "自訂",
+            "weather": "天氣",
+            "customAction": "自訂文字…",
+            "customTitle": "自訂頁腳文字",
+            "customPlaceholder": "輸入想顯示的文字",
+            "empty": "請輸入文字",
+            "none": "不顯示"
+        },
         "writePermission": {
             "title": "需要相簿權限",
             "message": "儲存圖片到相簿需要相簿權限，請在系統設定中授予",

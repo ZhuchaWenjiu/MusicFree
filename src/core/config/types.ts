@@ -65,6 +65,14 @@ export interface ConfigSchema {
     /** 正在播放页：每次进入时先显示哪一屏 */
     'musicDetail.defaultView': 'cover' | 'lyric';
 
+    // —— 分享海报 ——
+    /** 分享海报：样式 */
+    'sharePoster.style': 'paper' | 'dark' | 'minimal' | 'vinyl' | 'lyric';
+    /** 分享海报：页脚内容（date=日期 / weather=天气 / custom=自定义文字 / none=不显示） */
+    'sharePoster.footer': 'date' | 'weather' | 'custom' | 'none';
+    /** 分享海报：自定义页脚文字（footer=custom 时使用） */
+    'sharePoster.footerText': string;
+
     // —— 下载 ——
     /** 下载：最大并发下载数（1–5） */
     'basic.maxDownload': number;
@@ -214,6 +222,9 @@ export const configDefaults: Partial<ConfigSchema> = {
     'basic.clickMusicInSearch': 'playMusic',
     'basic.musicDetailAwake': false,
     'musicDetail.defaultView': 'cover',
+    'sharePoster.style': 'paper',
+    'sharePoster.footer': 'date',
+    'sharePoster.footerText': '',
     'basic.maxDownload': 3,
     'basic.downloadInterval': 0,
     'basic.defaultDownloadQuality': 'standard',
@@ -302,6 +313,9 @@ export const configRules = {
     'basic.clickMusicInSearch': oneOf('playMusic', 'playMusicAndReplace'),
     'basic.musicDetailAwake': isBoolean,
     'musicDetail.defaultView': oneOf('cover', 'lyric'),
+    'sharePoster.style': oneOf('paper', 'dark', 'minimal', 'vinyl', 'lyric'),
+    'sharePoster.footer': oneOf('date', 'weather', 'custom', 'none'),
+    'sharePoster.footerText': stringMatching(/^[\s\S]{0,40}$/),
     'basic.maxDownload': integerInRange(1, 5),
     'basic.downloadInterval': integerInRange(0, 60_000),
     'basic.defaultDownloadQuality': isQualityKey,

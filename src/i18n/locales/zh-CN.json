@@ -732,6 +732,32 @@
     "sharePosterPanel": {
         "saveImage": "保存图片",
         "shareImage": "分享",
+        "style": {
+            "paper": "暖纸",
+            "dark": "暗夜",
+            "minimal": "极简",
+            "vinyl": "黑胶",
+            "lyric": "歌词卡"
+        },
+        "lyricChip": "选歌词",
+        "lyricPicker": {
+            "title": "选择歌词",
+            "auto": "跟随正在播放",
+            "none": "不显示歌词",
+            "empty": "这首歌暂无歌词"
+        },
+        "footerChip": "页脚：{mode}",
+        "footer": {
+            "title": "页脚内容",
+            "date": "日期",
+            "custom": "自定义",
+            "weather": "天气",
+            "customAction": "自定义文字…",
+            "customTitle": "自定义页脚文字",
+            "customPlaceholder": "输入想显示的文字",
+            "empty": "请输入文字",
+            "none": "不显示"
+        },
         "writePermission": {
             "title": "需要相册权限",
             "message": "保存图片到相册需要相册权限，请在系统设置中授予",
