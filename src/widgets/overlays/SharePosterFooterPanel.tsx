@@ -40,6 +40,11 @@ function SharePosterFooterPanelView({
     const [customText, setCustomText] = useState(payload.customText);
 
     const toggle = (part: SharePosterFooterPart) => {
+        // 还没有自定义文字时，打开输入框而不是选中一个空项；保存成功后由输入回调把 custom 加进选择
+        if (part === 'custom' && !parts.includes('custom') && !customText) {
+            editCustomText().catch(() => {});
+            return;
+        }
         setParts(prev =>
             prev.includes(part)
                 ? prev.filter(value => value !== part)
@@ -47,8 +52,8 @@ function SharePosterFooterPanelView({
         );
     };
 
-    const editCustomText = async () => {
-        await showTextPromptPanel<string>({
+    const editCustomText = async (): Promise<string | undefined> => {
+        return showTextPromptPanel<string>({
             title: t('sharePosterPanel.footer.customTitle'),
             placeholder: t('sharePosterPanel.footer.customPlaceholder'),
             defaultValue: customText,
