@@ -79,7 +79,27 @@ export interface ConfigSchema {
         | 'neon'
         | 'palette'
         | 'blur'
-        | 'daily';
+        | 'daily'
+        | 'lyr-spotify'
+        | 'lyr-purple'
+        | 'lyr-sunset'
+        | 'lyr-ocean'
+        | 'lyr-dark'
+        | 'lyr-black'
+        | 'lyr-white'
+        | 'lyr-blur'
+        | 'lyr-custom'
+        | 'mr-daily'
+        | 'mr-card'
+        | 'mr-lyric'
+        | 'mr-playing'
+        | 'bp-light'
+        | 'bp-dark'
+        | 'bp-catppuccin'
+        | 'bp-gruvbox'
+        | 'bp-nord'
+        | 'bp-rosepine'
+        | 'bp-everforest';
     /** 分享海报：页脚内容，多选（date=日期 / weather=天气 / custom=自定义文字） */
     'sharePoster.footer': ('date' | 'weather' | 'custom')[];
     /** 分享海报：自定义页脚文字（footer=custom 时使用） */
@@ -338,6 +358,26 @@ export const configRules = {
         'palette',
         'blur',
         'daily',
+        'lyr-spotify',
+        'lyr-purple',
+        'lyr-sunset',
+        'lyr-ocean',
+        'lyr-dark',
+        'lyr-black',
+        'lyr-white',
+        'lyr-blur',
+        'lyr-custom',
+        'mr-daily',
+        'mr-card',
+        'mr-lyric',
+        'mr-playing',
+        'bp-light',
+        'bp-dark',
+        'bp-catppuccin',
+        'bp-gruvbox',
+        'bp-nord',
+        'bp-rosepine',
+        'bp-everforest',
     ),
     'sharePoster.footer': (
         value: unknown,

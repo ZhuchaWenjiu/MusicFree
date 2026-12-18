@@ -12,7 +12,7 @@
 - 支持 10 段均衡器（12 种预设）和 11 种可调的内置音效
 - 支持导入、导出和分享音效包，可从文件或链接导入，也支持 APO 参数和 WAV
 - 支持把当前歌曲生成分享海报，含封面、歌名、歌手和专辑
-- 分享海报支持十二种样式，歌词可点首末行选连续区间，页脚可组合日期天气和自定义文字
+- 分享海报按 BeatPrints、Lyriks、music-rec-card 原设计复刻全部主题（共 32 种），歌词可点首末行选连续区间且不再随播放变化，页脚可组合日期天气和自定义文字
 
 ### 变更
 
@@ -52,7 +52,7 @@
 - 10-band EQ with 12 presets, plus 11 adjustable built-in effects
 - Import, export, and share effect packs from files or links, including Equalizer APO files and WAVs
 - Share poster now uses the current song's cover, title, artist, and album
-- Share posters gain 12 styles, range lyric selection, and combinable date, weather, or custom footers
+- Share posters replicate all themes from BeatPrints, Lyriks and music-rec-card (32 styles), with range lyric selection frozen at open, and combinable date, weather, or custom footers
 
 ### Changed
 

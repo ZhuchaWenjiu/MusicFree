@@ -17,7 +17,27 @@ export type PosterStyle =
     | 'neon'
     | 'palette'
     | 'blur'
-    | 'daily';
+    | 'daily'
+    | 'lyr-spotify'
+    | 'lyr-purple'
+    | 'lyr-sunset'
+    | 'lyr-ocean'
+    | 'lyr-dark'
+    | 'lyr-black'
+    | 'lyr-white'
+    | 'lyr-blur'
+    | 'lyr-custom'
+    | 'mr-daily'
+    | 'mr-card'
+    | 'mr-lyric'
+    | 'mr-playing'
+    | 'bp-light'
+    | 'bp-dark'
+    | 'bp-catppuccin'
+    | 'bp-gruvbox'
+    | 'bp-nord'
+    | 'bp-rosepine'
+    | 'bp-everforest';
 
 /** 可选样式（展示顺序） */
 export const POSTER_STYLES: readonly PosterStyle[] = [
@@ -33,6 +53,26 @@ export const POSTER_STYLES: readonly PosterStyle[] = [
     'palette',
     'blur',
     'daily',
+    'lyr-spotify',
+    'lyr-purple',
+    'lyr-sunset',
+    'lyr-ocean',
+    'lyr-dark',
+    'lyr-black',
+    'lyr-white',
+    'lyr-blur',
+    'lyr-custom',
+    'mr-daily',
+    'mr-card',
+    'mr-lyric',
+    'mr-playing',
+    'bp-light',
+    'bp-dark',
+    'bp-catppuccin',
+    'bp-gruvbox',
+    'bp-nord',
+    'bp-rosepine',
+    'bp-everforest',
 ];
 
 /** 海报上显示的一句歌词（原文 + 可选译文） */

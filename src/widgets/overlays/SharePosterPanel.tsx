@@ -273,9 +273,25 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
         return lyricLines.indexOf(activeLine.line);
     }, [isCurrent, activeLine.line, lyricLines]);
 
+    // 打开面板时快照一次「当时正在播放的行」；之后播放推进不再改动已生成的卡片
+    const [lockedActiveIndex, setLockedActiveIndex] = useState<number | null>(
+        null,
+    );
+    useEffect(() => {
+        if (lockedActiveIndex !== null || lyricLines.length === 0) {
+            return;
+        }
+        setLockedActiveIndex(activeLyricIndex >= 0 ? activeLyricIndex : 0);
+    }, [activeLyricIndex, lyricLines.length, lockedActiveIndex]);
+
     const chosenLyricLines = useMemo(
-        () => resolvePosterLyricLines(lyricPick, lyricLines, activeLyricIndex),
-        [lyricPick, lyricLines, activeLyricIndex],
+        () =>
+            resolvePosterLyricLines(
+                lyricPick,
+                lyricLines,
+                lockedActiveIndex ?? -1,
+            ),
+        [lyricPick, lyricLines, lockedActiveIndex],
     );
 
     const footerLines = useMemo(() => {
