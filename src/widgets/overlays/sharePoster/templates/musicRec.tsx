@@ -1,7 +1,8 @@
 /**
  * music-rec-card 复刻：4 个 mode（daily / card / lyric / now-playing）
- * 按源项目 CardLayout 常量：width=1000, margin_side=40, margin_top=40, inner_pad=40
- * 源画布 1000×1964 → 本海报 1080 宽（scale=1.08），高度按 2:3 适配
+ *
+ * 严格按源项目 CardLayout 常量与 mode 高度公式，按源画布总高 1964 → 1620 等比缩放，
+ * 水平居中（源 1000 宽 → 825，左右各留 127.5）。字体索引的粗细用 Skia 字重近似。
  */
 import {
     Circle,
@@ -17,13 +18,7 @@ import {
 import { POSTER_HEIGHT, POSTER_WIDTH } from '../layout';
 import { blend, scaleColor, yiq } from '../themeUtils';
 
-import {
-    coverBlock,
-    drawText,
-    footerBlock,
-    lyricBlock,
-    textBlock,
-} from './shared';
+import { coverBlock, drawText, lyricBlock, textBlock } from './shared';
 
 import type { PosterContent } from './shared';
 import type { ReactElement } from 'react';
@@ -37,33 +32,44 @@ export const MUSIC_REC_MODES: readonly MusicRecMode[] = [
     'now-playing',
 ];
 
-const SCALE = POSTER_WIDTH / 1000;
-const px = (value: number) => value * SCALE;
+/** 源画布总高 1964 → 1620 等比缩放；内容宽 1000 → 825，左右居中 */
+const S = POSTER_HEIGHT / 1964;
+const px = (value: number) => value * S;
+const CONTENT_OFFSET = (POSTER_WIDTH - px(1000)) / 2;
+const X = (value: number) => CONTENT_OFFSET + px(value);
+
 /** 默认色值（renderer.py CardStyle） */
 const C_MAIN = '#2A2A2A';
 const C_SUB = '#555555';
 const C_QUOTE = '#4A4A4A';
-const C_FOOTER = '#555555';
+const C_ACCENT = '#D0D0D0';
 const CARD_BG = '#FDFDFD';
 
-/** 月份色（按源项目规则）：背景亮度 >140 → 主色×0.6，否则 ×1.8 */
+/** 月份色：背景亮度 >140 → 主色×0.6，否则 ×1.8 */
 function monthColor(theme: string): string {
     return yiq(theme) > 140 ? scaleColor(theme, 0.6) : scaleColor(theme, 1.8);
 }
 
-/** 引号色：背景亮度 >150 → blend(theme, white, 0.2)，否则 blend(theme, white, 0.6) */
+/** 引号色：背景亮度 >150 → blend(theme, white, 0.2)，否则 0.6 */
 function decoColor(theme: string): string {
     return yiq(theme) > 150
         ? blend(theme, '#FFFFFF', 0.2)
         : blend(theme, '#FFFFFF', 0.6);
 }
 
-function dotLine(y: number, color: string): ReactElement {
-    const dots = [];
-    for (let x = px(80); x <= px(920); x += px(20)) {
-        dots.push(<Circle key={x} cx={x} cy={y} r={px(2)} color={color} />);
+function dotLine(y: number): ReactElement {
+    const dots: ReactElement[] = [];
+    for (let x = X(80); x <= X(920); x += px(20)) {
+        dots.push(<Circle key={x} cx={x} cy={y} r={px(2)} color={C_ACCENT} />);
     }
     return <Group>{dots}</Group>;
+}
+
+function formatTime(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 export function musicRecTemplate(
@@ -71,34 +77,74 @@ export function musicRecTemplate(
     c: PosterContent,
 ): ReactElement {
     const theme = c.palette.main;
-    const cardX = px(40);
     const cardY = px(40);
-    const cardW = POSTER_WIDTH - cardX * 2;
-    const cardH = POSTER_HEIGHT - cardY - px(90);
+    const cardX = X(40);
+    const cardW = px(920);
     const coverSize = px(840);
-    const coverX = px(80);
+    const coverX = X(80);
     const coverY = px(80);
-    const headerY = px(950) * (cardH / px(1834));
+    const headerY = px(950);
 
     const title = textBlock(c.title, {
         fontSize: px(44),
         color: C_MAIN,
         maxLines: 1,
         weight: FontWeight.Bold,
+        align: TextAlign.Start,
+        width: px(840),
     });
     const artist = c.artist
-        ? textBlock(c.artist, { fontSize: px(26), color: C_SUB, maxLines: 1 })
+        ? textBlock(c.artist, {
+              fontSize: px(26),
+              color: C_SUB,
+              maxLines: 1,
+              align: TextAlign.Start,
+              width: px(840),
+          })
         : null;
-    const lyric = lyricBlock(c.lyricLines, {
-        x: px(80),
-        width: px(840),
-        textColor: C_QUOTE,
-        translationColor: C_SUB,
-        maxTextSize: px(34),
-        minTextSize: px(24),
-        gap: px(10),
-        align: TextAlign.Left,
-    });
+    const headerH = title.height + px(15) + (artist?.height ?? 0);
+    const sepY = headerY + headerH + px(30);
+    const midY = sepY + px(40);
+
+    const lyric =
+        mode === 'daily' || mode === 'lyric'
+            ? lyricBlock(c.lyricLines?.slice(0, 4), {
+                  x: mode === 'daily' ? X(320) : X(80),
+                  width: px(mode === 'daily' ? 600 : 840),
+                  textColor: C_QUOTE,
+                  translationColor: C_SUB,
+                  maxTextSize: px(34),
+                  minTextSize: px(27),
+                  gap: px(10),
+                  align: TextAlign.Start,
+              })
+            : null;
+    // 源项目 total_card_h 由内容推导，不强行拉满画布
+    const headerSectionH =
+        headerH + (mode === 'daily' || mode === 'lyric' ? px(74) : 0);
+    const middleH =
+        mode === 'daily' || mode === 'lyric'
+            ? Math.max(
+                  px(200),
+                  (lyric?.height ?? 0) + px(mode === 'daily' ? 70 : 30),
+              )
+            : 0;
+    const footerInnerH =
+        mode === 'daily'
+            ? px(97)
+            : mode === 'now-playing'
+            ? px(170)
+            : mode === 'card'
+            ? px(60)
+            : 0;
+    const cardH =
+        px(40) +
+        px(840) +
+        headerSectionH +
+        footerInnerH +
+        (mode === 'daily' || mode === 'lyric' ? px(30) + middleH : 0);
+    const cardBottom = cardY + cardH;
+
     const day = (() => {
         const match = c.footer?.find(line =>
             /^\d{4}\.\d{2}\.\d{2}$/.test(line),
@@ -107,34 +153,70 @@ export function musicRecTemplate(
             ? match.slice(8, 10)
             : String(new Date().getDate()).padStart(2, '0');
     })();
-    const monthBlock = textBlock(
-        new Date().toLocaleString('en', { month: 'short' }).toUpperCase(),
-        {
-            fontSize: px(40),
-            color: monthColor(theme),
-            maxLines: 1,
-            weight: FontWeight.Medium,
-            align: TextAlign.Left,
-        },
-    );
+    const month = new Date()
+        .toLocaleString('en', { month: 'short' })
+        .toUpperCase();
+    const monthBlock = textBlock(month, {
+        fontSize: px(40),
+        color: monthColor(theme),
+        maxLines: 1,
+        weight: FontWeight.Medium,
+        align: TextAlign.Start,
+        width: px(200),
+    });
     const dayBlock = textBlock(day, {
         fontSize: px(90),
         color: C_MAIN,
         maxLines: 1,
         weight: FontWeight.Medium,
-        align: TextAlign.Left,
+        align: TextAlign.Start,
+        width: px(200),
     });
     const quote = textBlock('”', {
         fontSize: px(100),
         color: decoColor(theme),
         maxLines: 1,
-        align: TextAlign.Right,
-        width: px(120),
+        align: TextAlign.End,
+        width: px(180),
     });
 
-    const showMiddle = mode === 'daily' || mode === 'lyric';
-    const middleY = headerY + (title.height + (artist?.height ?? 0)) + px(70);
-    const footerY = POSTER_HEIGHT - px(120);
+    const footerText = (c.footer ?? []).join('  ·  ');
+    const footerBlockText = footerText
+        ? textBlock(footerText, {
+              fontSize: px(32),
+              color: C_SUB,
+              maxLines: 1,
+              align: TextAlign.Center,
+              width: px(840),
+          })
+        : null;
+
+    const showProgress = mode === 'now-playing';
+    const ratio = c.progress?.duration
+        ? Math.max(0, Math.min(1, c.progress.position / c.progress.duration))
+        : 0.35;
+    const barY = headerY + headerH + px(34);
+    const barH = px(14);
+    const barW = px(840);
+    const barX = X(80);
+    const playedW = Math.max(barH, barW * ratio);
+    const deco = decoColor(theme);
+    const playedColor = blend(deco, CARD_BG, 0.2);
+    const unplayedColor = blend(deco, '#FFFFFF', 0.55);
+    const leftTime = textBlock(formatTime(c.progress?.position ?? 0), {
+        fontSize: px(28),
+        color: C_SUB,
+        maxLines: 1,
+        align: TextAlign.Start,
+        width: px(200),
+    });
+    const rightTime = textBlock(formatTime(c.progress?.duration ?? 0), {
+        fontSize: px(28),
+        color: C_SUB,
+        maxLines: 1,
+        align: TextAlign.End,
+        width: px(200),
+    });
 
     return (
         <Group>
@@ -167,37 +249,89 @@ export function musicRecTemplate(
             {artist
                 ? drawText(artist, coverX, headerY + title.height + px(15))
                 : null}
-            {showMiddle ? (
+            {showProgress ? (
                 <Group>
-                    {dotLine(middleY - px(20), C_SUB)}
-                    {mode === 'daily' ? (
-                        <Group>
-                            {drawText(monthBlock, px(100), middleY)}
-                            {drawText(
-                                dayBlock,
-                                px(100),
-                                middleY + monthBlock.height + px(10),
-                            )}
-                        </Group>
-                    ) : null}
-                    {lyric.element ? (
-                        <Group transform={[{ translateY: middleY + px(50) }]}>
-                            {lyric.element}
-                        </Group>
-                    ) : null}
-                    <Group transform={[{ translateX: px(920) - px(260) }]}>
-                        {drawText(quote, 0, middleY)}
+                    <RoundedRect
+                        x={barX}
+                        y={barY}
+                        width={barW}
+                        height={barH}
+                        r={barH / 2}
+                        color={unplayedColor}
+                    />
+                    <RoundedRect
+                        x={barX}
+                        y={barY}
+                        width={playedW}
+                        height={barH}
+                        r={barH / 2}
+                        color={playedColor}
+                    />
+                    {drawText(leftTime, barX, barY + barH + px(14))}
+                    <Group transform={[{ translateX: X(920) - px(200) }]}>
+                        {drawText(rightTime, 0, barY + barH + px(14))}
                     </Group>
                 </Group>
             ) : null}
-            {mode === 'daily' ? (
+            {mode === 'daily' || mode === 'lyric' ? (
                 <Group>
-                    {dotLine(footerY - px(40), C_SUB)}
-                    {footerBlock(c.footer, C_FOOTER)}
+                    <Rect
+                        x={X(80)}
+                        y={sepY}
+                        width={px(840)}
+                        height={1}
+                        color="rgba(0,0,0,0.06)"
+                    />
+                    {mode === 'daily' ? (
+                        <Group>
+                            {drawText(monthBlock, X(100), midY)}
+                            {drawText(
+                                dayBlock,
+                                X(100),
+                                midY + monthBlock.height + px(10),
+                            )}
+                        </Group>
+                    ) : null}
+                    {lyric?.element ? (
+                        <Group
+                            transform={[
+                                {
+                                    translateY:
+                                        midY +
+                                        (mode === 'daily' ? px(5) : px(0)),
+                                },
+                            ]}
+                        >
+                            {lyric.element}
+                        </Group>
+                    ) : null}
+                    <Group transform={[{ translateX: X(920) - quote.width }]}>
+                        {drawText(quote, 0, midY)}
+                    </Group>
                 </Group>
-            ) : (
-                footerBlock(c.footer, 'rgba(255, 255, 255, 0.85)')
-            )}
+            ) : null}
+            {footerBlockText ? (
+                <Group>
+                    {mode === 'daily' ? dotLine(cardBottom - px(77)) : null}
+                    <Group
+                        transform={[
+                            {
+                                translateX:
+                                    X(40) +
+                                    (px(920) - footerBlockText.width) / 2,
+                            },
+                        ]}
+                    >
+                        {drawText(
+                            footerBlockText,
+                            0,
+                            mode === 'daily'
+                                ? cardBottom - px(53)
+                                : cardBottom - px(20),
+                        )}
+                    </Group>
+                </Group>
+            ) : null}
         </Group>
     );
 }

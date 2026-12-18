@@ -97,10 +97,10 @@ export function beatprintsTemplate(
     const stripGap = px(10);
 
     const title = textBlock(c.title.toUpperCase(), {
-        // consts.py Size.HEADING = 160（自适应缩到 1760 宽内）
+        // consts.py Size.HEADING = 160（单行；源项目 heading() 会自适应缩字号）
         fontSize: px(160),
         color: theme.text,
-        maxLines: 2,
+        maxLines: 1,
         weight: FontWeight.Bold,
         width: px(1760),
     });
@@ -124,15 +124,35 @@ export function beatprintsTemplate(
         gap: px(12),
     });
 
-    // 严格按 consts.py Position：标题 (120,2550)、艺人 (120,2700)、歌词 (120,2790)
-    const titleY = px(2550);
-    const artistY = px(2700);
+    // consts.py 的 Position 是文字基线（anchor="ls"）；Skia Paragraph 按顶对齐，
+    // 因此标题/艺人要减去约 0.78 字高；歌词源项目用 anchor="lt"，保持顶部坐标
+    const titleY = px(2550) - px(160) * 0.78;
+    const artistY = px(2700) - px(120) * 0.78;
     const lyricY = px(2790);
 
     const strips = c.palette.colors.length
         ? c.palette.colors
         : [c.palette.main];
     const accent = c.palette.colors[0] ?? c.palette.main;
+
+    // 源模板在 (1592, 2601) 有一枚 Deezer wordmark，按主题强调色着色
+    const wordmarkNodes: ReactElement[] = [];
+    let wordmarkX = px(1592);
+    for (let index = 0; index < 'deezer'.length; index += 1) {
+        const block = textBlock('deezer'[index] ?? '', {
+            fontSize: px(96),
+            color: theme.wordmark[index % theme.wordmark.length] ?? theme.text,
+            maxLines: 1,
+            width: px(220),
+            weight: FontWeight.Bold,
+        });
+        wordmarkNodes.push(
+            <Group key={index} transform={[{ translateX: wordmarkX }]}>
+                {drawText(block, 0, px(2601))}
+            </Group>,
+        );
+        wordmarkX += block.paragraph.getMaxIntrinsicWidth();
+    }
 
     return (
         <Group>
@@ -158,7 +178,7 @@ export function beatprintsTemplate(
                     <Rect
                         key={index}
                         x={coverX + index * (stripWidth + stripGap)}
-                        y={coverY + coverSize + px(10)}
+                        y={coverY + coverSize + px(80)}
                         width={stripWidth}
                         height={stripHeight}
                         color={color}
@@ -172,6 +192,7 @@ export function beatprintsTemplate(
                     {lyric.element}
                 </Group>
             ) : null}
+            <Group>{wordmarkNodes}</Group>
             {footerBlock(c.footer, theme.text)}
             <Rect
                 x={0}

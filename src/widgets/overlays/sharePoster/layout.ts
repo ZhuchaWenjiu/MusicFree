@@ -87,6 +87,12 @@ export const MAX_POSTER_LYRIC_LINES = 6;
 /** 海报页脚可选的组成项 */
 export type SharePosterFooterPart = 'date' | 'weather' | 'custom';
 
+/** 打开面板时的播放进度快照（now-playing 主题用） */
+export interface PosterProgress {
+    position: number;
+    duration: number;
+}
+
 /** 归一化海报文本：去首尾空白，空串视为缺省 */
 export function cleanPosterText(value?: string): string | undefined {
     const text = typeof value === 'string' ? value.trim() : '';

@@ -30,7 +30,7 @@ import { Image } from '@/components/ui/Image';
 import { Spinner } from '@/components/ui/Spinner';
 import { config, useConfig } from '@/core/config';
 import { lyric, parseLyric, useCurrentLyricLine, useLyric } from '@/core/lyric';
-import { useCurrentMusic } from '@/core/player';
+import { player, useCurrentMusic } from '@/core/player';
 import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import {
@@ -207,6 +207,8 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
     const [posterPath, setPosterPath] = useState<string>();
     const [rendering, setRendering] = useState(true);
     const [weatherText, setWeatherText] = useState<string>();
+    // 进度同样在打开面板时快照一次，now-playing 主题不再随播放推进变化
+    const [progressSnapshot] = useState(() => player.getProgress());
 
     const wantWeather = footerParts.includes('weather');
 
@@ -340,6 +342,12 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
             style,
             lyricLines: chosenLyricLines,
             footer: footerLines,
+            progress: isCurrent
+                ? {
+                      position: progressSnapshot.position,
+                      duration: progressSnapshot.duration,
+                  }
+                : undefined,
         })
             .then(path => {
                 if (!cancelled) {
@@ -376,6 +384,8 @@ function SharePosterPanelView({ payload }: OverlayProps<SharePosterPayload>) {
         style,
         chosenLyricLines,
         footerLines,
+        isCurrent,
+        progressSnapshot,
         t,
     ]);
 

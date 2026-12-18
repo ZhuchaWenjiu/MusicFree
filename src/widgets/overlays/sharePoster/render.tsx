@@ -18,7 +18,7 @@ import {
 import { extractCoverPalette } from './paletteSkia';
 import { buildPosterElement } from './templates';
 
-import type { PosterLyricLine, PosterStyle } from './layout';
+import type { PosterLyricLine, PosterProgress, PosterStyle } from './layout';
 import type { SkImage } from '@shopify/react-native-skia';
 
 export type { PosterStyle };
@@ -32,6 +32,8 @@ export interface SharePosterData {
     lyricLines?: readonly PosterLyricLine[];
     /** 页脚（日期 / 天气 / 自定义文字，可按行组合；空 = 不显示） */
     footer?: readonly string[];
+    /** 打开面板时的播放进度快照（now-playing 主题用） */
+    progress?: PosterProgress;
     style?: PosterStyle;
 }
 
@@ -125,6 +127,7 @@ export async function renderSharePoster(
         footer,
         artwork,
         palette,
+        progress: data.progress,
     });
     const image = await drawAsImage(element, {
         width: POSTER_WIDTH,

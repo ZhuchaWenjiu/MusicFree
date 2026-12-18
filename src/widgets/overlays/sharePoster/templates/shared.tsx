@@ -14,7 +14,7 @@ import {
 
 import { POSTER_WIDTH } from '../layout';
 
-import type { PosterLyricLine } from '../layout';
+import type { PosterLyricLine, PosterProgress } from '../layout';
 import type { CoverPalette } from '../palette';
 import type { SkImage, SkParagraph } from '@shopify/react-native-skia';
 import type { ReactElement } from 'react';
@@ -37,6 +37,8 @@ export interface PosterContent {
     artwork: SkImage | null;
     /** 从封面提取的配色（新主题用它驱动背景与强调色） */
     palette: CoverPalette;
+    /** 打开面板时的播放进度快照（now-playing 主题用） */
+    progress?: PosterProgress;
 }
 
 export interface TextBlock {
