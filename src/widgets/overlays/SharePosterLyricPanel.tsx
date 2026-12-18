@@ -34,28 +34,58 @@ function SharePosterLyricPanelView({
     const [selected, setSelected] = useState<number[]>(
         Array.isArray(payload.active) ? payload.active : [],
     );
+    /** 区间选词起点（Lyriks 式：第一次点选起点，第二次点选终点） */
+    const [anchor, setAnchor] = useState<number | null>(null);
 
-    const toggleLine = (index: number) => {
+    /**
+     * 点行逻辑：
+     * - 点已选区间内的行 → 从该行重新选起点
+     * - 点相邻行 → 扩展区间
+     * - 点区间外 → 以 anchor 为起点选中到该行的连续区间
+     */
+    const pickLine = (index: number) => {
         setAuto(false);
-        setSelected(prev => {
-            if (prev.includes(index)) {
-                return prev.filter(value => value !== index);
-            }
-            if (prev.length >= MAX_POSTER_LYRIC_LINES) {
-                showToast(
-                    t('sharePosterPanel.lyricPicker.maxLines', {
-                        count: MAX_POSTER_LYRIC_LINES,
-                    }),
-                    { type: 'info' },
-                );
-                return prev;
-            }
-            return [...prev, index].sort((a, b) => a - b);
-        });
+        if (
+            anchor !== null &&
+            selected.includes(index) &&
+            selected.length > 1
+        ) {
+            setAnchor(index);
+            setSelected([index]);
+            return;
+        }
+        if (anchor === null) {
+            setAnchor(index);
+            setSelected([index]);
+            return;
+        }
+        if (anchor === index) {
+            setAnchor(null);
+            setSelected([]);
+            return;
+        }
+        const start = Math.min(anchor, index);
+        const end = Math.max(anchor, index);
+        if (end - start + 1 > MAX_POSTER_LYRIC_LINES) {
+            showToast(
+                t('sharePosterPanel.lyricPicker.maxLines', {
+                    count: MAX_POSTER_LYRIC_LINES,
+                }),
+                { type: 'info' },
+            );
+            return;
+        }
+        setSelected(
+            Array.from(
+                { length: end - start + 1 },
+                (_, offset) => start + offset,
+            ),
+        );
     };
 
     const clear = () => {
         setAuto(false);
+        setAnchor(null);
         setSelected([]);
     };
 
@@ -78,7 +108,7 @@ function SharePosterLyricPanelView({
                 {t('sharePosterPanel.lyricPicker.title')}
             </Text>
             <Text size="sm" color="textSecondary" style={styles.hint}>
-                {t('sharePosterPanel.lyricPicker.maxLines', {
+                {t('sharePosterPanel.lyricPicker.hint', {
                     count: MAX_POSTER_LYRIC_LINES,
                 })}
             </Text>
@@ -90,6 +120,7 @@ function SharePosterLyricPanelView({
                         selected={auto}
                         onPress={() => {
                             setAuto(true);
+                            setAnchor(null);
                             setSelected([]);
                         }}
                     />
@@ -108,11 +139,11 @@ function SharePosterLyricPanelView({
                 {payload.lines.map((line, index) => (
                     <PanelRow
                         key={index}
-                        label={line.text}
+                        label={`${index + 1}. ${line.text}`}
                         value={line.translation}
                         toggle
                         selected={!auto && selected.includes(index)}
-                        onPress={() => toggleLine(index)}
+                        onPress={() => pickLine(index)}
                     />
                 ))}
             </ScrollView>

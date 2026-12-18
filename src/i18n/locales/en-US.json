@@ -780,7 +780,10 @@
             "sunset": "Sunset",
             "ocean": "Ocean",
             "film": "Film",
-            "neon": "Neon"
+            "neon": "Neon",
+            "palette": "Palette",
+            "blur": "Blur",
+            "daily": "Daily"
         },
         "lyricChip": "Lyric",
         "lyricPicker": {
@@ -788,7 +791,8 @@
             "auto": "Follow playback",
             "none": "Hide lyric",
             "empty": "No lyrics for this song",
-            "maxLines": "Up to {count} lines"
+            "maxLines": "Up to {count} lines",
+            "hint": "Tap the first and last line to pick a range, up to {count} lines"
         },
         "footerChip": "Footer: {mode}",
         "footer": {

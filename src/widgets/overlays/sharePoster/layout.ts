@@ -14,7 +14,10 @@ export type PosterStyle =
     | 'sunset'
     | 'ocean'
     | 'film'
-    | 'neon';
+    | 'neon'
+    | 'palette'
+    | 'blur'
+    | 'daily';
 
 /** 可选样式（展示顺序） */
 export const POSTER_STYLES: readonly PosterStyle[] = [
@@ -27,6 +30,9 @@ export const POSTER_STYLES: readonly PosterStyle[] = [
     'ocean',
     'film',
     'neon',
+    'palette',
+    'blur',
+    'daily',
 ];
 
 /** 海报上显示的一句歌词（原文 + 可选译文） */
@@ -35,8 +41,8 @@ export interface PosterLyricLine {
     translation?: string;
 }
 
-/** 海报最多同时显示的歌词行数（再多排版放不下） */
-export const MAX_POSTER_LYRIC_LINES = 4;
+/** 海报最多同时显示的歌词行数：区间选词上限（参考 Lyriks） */
+export const MAX_POSTER_LYRIC_LINES = 6;
 
 /** 海报页脚可选的组成项 */
 export type SharePosterFooterPart = 'date' | 'weather' | 'custom';

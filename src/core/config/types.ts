@@ -76,7 +76,10 @@ export interface ConfigSchema {
         | 'sunset'
         | 'ocean'
         | 'film'
-        | 'neon';
+        | 'neon'
+        | 'palette'
+        | 'blur'
+        | 'daily';
     /** 分享海报：页脚内容，多选（date=日期 / weather=天气 / custom=自定义文字） */
     'sharePoster.footer': ('date' | 'weather' | 'custom')[];
     /** 分享海报：自定义页脚文字（footer=custom 时使用） */
@@ -332,6 +335,9 @@ export const configRules = {
         'ocean',
         'film',
         'neon',
+        'palette',
+        'blur',
+        'daily',
     ),
     'sharePoster.footer': (
         value: unknown,

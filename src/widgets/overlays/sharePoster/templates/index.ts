@@ -1,9 +1,12 @@
+import { blurTemplate } from './blur';
+import { dailyTemplate } from './daily';
 import { darkTemplate } from './dark';
 import { filmTemplate } from './film';
 import { lyricTemplate } from './lyric';
 import { minimalTemplate } from './minimal';
 import { neonTemplate } from './neon';
 import { oceanTemplate } from './ocean';
+import { paletteTemplate } from './palette';
 import { paperTemplate } from './paper';
 import { sunsetTemplate } from './sunset';
 import { vinylTemplate } from './vinyl';
@@ -34,6 +37,12 @@ export function buildPosterElement(
             return filmTemplate(content);
         case 'neon':
             return neonTemplate(content);
+        case 'palette':
+            return paletteTemplate(content);
+        case 'blur':
+            return blurTemplate(content);
+        case 'daily':
+            return dailyTemplate(content);
         case 'paper':
         default:
             return paperTemplate(content);

@@ -15,6 +15,7 @@ import {
 import { POSTER_WIDTH } from '../layout';
 
 import type { PosterLyricLine } from '../layout';
+import type { CoverPalette } from '../palette';
 import type { SkImage, SkParagraph } from '@shopify/react-native-skia';
 import type { ReactElement } from 'react';
 
@@ -34,6 +35,8 @@ export interface PosterContent {
     lyricLines?: readonly PosterLyricLine[];
     footer?: readonly string[];
     artwork: SkImage | null;
+    /** 从封面提取的配色（新主题用它驱动背景与强调色） */
+    palette: CoverPalette;
 }
 
 export interface TextBlock {
@@ -182,7 +185,7 @@ export interface LyricBlock {
 }
 
 /**
- * 多行歌词块：每行原文 + 可选译文，按行数自动收字号；固定单行省略，保证最多 4 行也放得下
+ * 多行歌词块：每行原文 + 可选译文，按行数自动收字号；固定单行省略，保证最多 6 行也放得下
  * 返回元素与实测总高，调用方据此接后续内容
  */
 export function lyricBlock(
@@ -192,13 +195,18 @@ export function lyricBlock(
     if (!lines || lines.length === 0) {
         return { element: null, height: 0 };
     }
-    const fontSize =
+    let fontSize =
         lines.length >= 4
             ? options.minTextSize
             : lines.length === 3
             ? Math.round((options.maxTextSize + options.minTextSize) / 2)
             : options.maxTextSize;
-    const translationSize = Math.max(18, Math.round(fontSize * 0.72));
+    // 5–6 行时再收字号，配合单行省略保证不越出版心
+    if (lines.length > 4) {
+        fontSize = Math.max(18, fontSize - (lines.length - 4) * 4);
+    }
+    const translationSize = Math.max(16, Math.round(fontSize * 0.72));
+    const gap = lines.length > 4 ? Math.min(options.gap, 6) : options.gap;
     const align = options.align ?? TextAlign.Center;
     const children: ReactElement[] = [];
     let y = 0;
@@ -242,7 +250,7 @@ export function lyricBlock(
             y += translation.height;
         }
         if (index < lines.length - 1) {
-            y += options.gap;
+            y += gap;
         }
     });
     return { element: <Group>{children}</Group>, height: y };

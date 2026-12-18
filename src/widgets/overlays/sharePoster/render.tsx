@@ -15,6 +15,7 @@ import {
     POSTER_WIDTH,
     posterFileName,
 } from './layout';
+import { extractCoverPalette } from './paletteSkia';
 import { buildPosterElement } from './templates';
 
 import type { PosterLyricLine, PosterStyle } from './layout';
@@ -113,6 +114,7 @@ export async function renderSharePoster(
 ): Promise<string> {
     const style: PosterStyle = data.style ?? 'paper';
     const artwork = await loadArtwork(data.artwork);
+    const palette = extractCoverPalette(artwork);
     const lyricLines = cleanLyricLines(data.lyricLines);
     const footer = cleanFooter(data.footer);
     const element = buildPosterElement(style, {
@@ -122,6 +124,7 @@ export async function renderSharePoster(
         lyricLines,
         footer,
         artwork,
+        palette,
     });
     const image = await drawAsImage(element, {
         width: POSTER_WIDTH,

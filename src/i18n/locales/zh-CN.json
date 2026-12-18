@@ -741,7 +741,10 @@
             "sunset": "日落",
             "ocean": "海盐",
             "film": "胶片",
-            "neon": "霓虹"
+            "neon": "霓虹",
+            "palette": "取色带",
+            "blur": "封面氛围",
+            "daily": "日推卡"
         },
         "lyricChip": "选歌词",
         "lyricPicker": {
@@ -749,7 +752,8 @@
             "auto": "跟随正在播放",
             "none": "不显示歌词",
             "empty": "这首歌暂无歌词",
-            "maxLines": "最多同时显示 {count} 行"
+            "maxLines": "最多同时显示 {count} 行",
+            "hint": "点首行和末行选连续歌词，最多 {count} 行"
         },
         "footerChip": "页脚：{mode}",
         "footer": {
